@@ -241,13 +241,13 @@ fish_list = [
 ]
 
 BUBBLE_VENTS = [
-    (-720.0, -600.0),
-    (750.0, -670.0),
-    (-820.0, 520.0),
-    (800.0, 640.0),
-    (-240.0, 540.0),
-    (360.0, -120.0),
-    (0.0, -720.0),
+    (-670.0, -560.0),
+    (700.0, -630.0),
+    (-770.0, 480.0),
+    (750.0, 600.0),
+    (-190.0, 500.0),
+    (310.0, -160.0),
+    (0.0, -700.0),
 ]
 
 seabed_bubbles = []
@@ -355,7 +355,7 @@ def move_submarine_forward(direction):
     speed = SUB_MOVE_SPEED
     if boost_on and battery_level > 1.0:
         speed *= SUB_BOOST_MULTIPLIER
-        battery_level = max(0.0, battery_level - 0.85)
+        battery_level = max(0.0, battery_level - 0.35)
         if battery_level <= 0.5:
             boost_on = False
             set_status_message("Battery depleted! Turbo boost disengaged.", 2.2)
@@ -664,6 +664,10 @@ def get_relative_direction_hint(tx, ty, tz):
 def use_claw():
     global carried_object_id, claw_pulse_timer, score
     claw_pulse_timer = 0.25
+
+    if mission_complete:
+        set_status_message("Mission already complete! Press R to start a new expedition.", 2.5)
+        return
 
     if carried_object_id is None:
         target, _ = find_nearest_collectible()
@@ -1221,6 +1225,18 @@ def draw_shark(shark):
     glutSolidCube(24.0)
     glPopMatrix()
 
+    # Pale underbelly drawn behind torso when viewed from above, in front when viewed from below
+    def draw_shark_belly():
+        glPushMatrix()
+        glTranslatef(0.0, 4.0, -7.0)
+        glScalef(0.38, 1.55, 0.32)
+        set_lit_color(0.68, 0.74, 0.80, sx, sy, sz, base_ambient=0.18)
+        gluSphere(q, 24.0, 10, 8)
+        glPopMatrix()
+
+    if camera_pos[2] >= sz:
+        draw_shark_belly()
+
     # Main shark torso
     glPushMatrix()
     glScalef(0.46, 1.95, 0.54)
@@ -1228,13 +1244,8 @@ def draw_shark(shark):
     gluSphere(q, 28.0, 14, 10)
     glPopMatrix()
 
-    # Pale underbelly
-    glPushMatrix()
-    glTranslatef(0.0, 4.0, -7.0)
-    glScalef(0.38, 1.55, 0.32)
-    set_lit_color(0.68, 0.74, 0.80, sx, sy, sz, base_ambient=0.18)
-    gluSphere(q, 24.0, 10, 8)
-    glPopMatrix()
+    if camera_pos[2] < sz:
+        draw_shark_belly()
 
     # Tall dorsal fin
     glPushMatrix()
@@ -1695,7 +1706,7 @@ def update_survival(dt):
         if spotlight_on:
             bat_drain += 2.6
         if boost_on:
-            bat_drain += 5.5
+            bat_drain += 3.5
 
         if bat_drain > 0.0:
             battery_level = max(0.0, battery_level - bat_drain * dt)
@@ -2135,6 +2146,8 @@ def draw_depth_gauge():
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
 
+    draw_text(gx + 1, gy + gh + 6, "Z")
+
 
 def draw_sonar_minimap():
     mx, my, size = 808.0, 68.0, 148.0
@@ -2331,32 +2344,32 @@ def draw_hud():
 
     # Center overlays (Mission Complete / Game Over / Pause / Help)
     if mission_complete:
-        draw_panel_box(225, 340, 550, 175, (1.0, 0.86, 0.22))
+        draw_panel_box(200, 340, 600, 175, (1.0, 0.86, 0.22))
         stars_txt = "*" * final_stars + " " + f"({final_stars}/3 Stars)"
-        draw_text(305, 476, "MISSION COMPLETE! ALL 5 PODS DELIVERED!", color=(1.0, 0.92, 0.30))
-        draw_text(345, 440, f"Time: {mins:02d}:{secs:02d}   |   Final Score: {score}")
-        draw_text(390, 406, f"Expedition Rating: {stars_txt}", color=(0.35, 1.0, 0.72))
-        draw_text(365, 366, "Press R to launch a new expedition")
+        draw_text(266, 476, "MISSION COMPLETE! ALL 5 PODS DELIVERED!", color=(1.0, 0.92, 0.30))
+        draw_text(340, 440, f"Time: {mins:02d}:{secs:02d}   |   Final Score: {score}")
+        draw_text(382, 406, f"Expedition Rating: {stars_txt}", color=(0.35, 1.0, 0.72))
+        draw_text(360, 366, "Press R to launch a new expedition")
     elif game_over:
-        draw_panel_box(245, 350, 510, 155, (0.95, 0.22, 0.20))
-        draw_text(425, 468, "EXPEDITION FAILED", color=(1.0, 0.35, 0.30))
-        draw_text(355, 434, game_over_reason)
-        draw_text(335, 402, f"Pods Delivered: {deposited_count}/{total_required_objects}  |  Score: {score}")
+        draw_panel_box(235, 350, 530, 155, (0.95, 0.22, 0.20))
+        draw_text(415, 468, "EXPEDITION FAILED", color=(1.0, 0.35, 0.30))
+        draw_text(350, 434, game_over_reason)
+        draw_text(330, 402, f"Pods Delivered: {deposited_count}/{total_required_objects}  |  Score: {score}")
         draw_text(385, 368, "Press R to retry mission")
     elif game_paused:
-        draw_panel_box(320, 390, 360, 95, (0.22, 0.78, 0.92))
-        draw_text(448, 448, "GAME PAUSED", color=(0.40, 0.95, 1.0))
-        draw_text(370, 412, "Press P to resume  |  R to reset")
+        draw_panel_box(315, 390, 370, 95, (0.22, 0.78, 0.92))
+        draw_text(440, 448, "GAME PAUSED", color=(0.40, 0.95, 1.0))
+        draw_text(352, 412, "Press P to resume  |  R to reset")
     elif show_help:
-        draw_panel_box(210, 270, 580, 275, (0.22, 0.78, 0.92))
-        draw_text(390, 512, "SUBMARINE CONTROLS & TIPS", color=(0.40, 0.95, 1.0))
-        draw_text(235, 478, "W / S : Forward / Reverse     |  A / D : Steer Left / Right")
-        draw_text(235, 450, "Space / C : Rise / Descend    |  Q / E : 360-deg Roll")
-        draw_text(235, 422, "B : Toggle Turbo Boost        |  L : Toggle Flashlight")
-        draw_text(235, 394, "F : Claw Collect / Deposit    |  P : Pause  |  R : Reset")
-        draw_text(235, 366, "Arrows / Right-Click : Orbit & Switch Camera Modes")
-        draw_text(235, 330, "TIP: Watch Oxygen, Battery & Hull! Dock at the cyan Base")
-        draw_text(235, 304, "     to recharge systems, and avoid sea mines & sharks.")
+        draw_panel_box(180, 270, 640, 275, (0.22, 0.78, 0.92))
+        draw_text(378, 512, "SUBMARINE CONTROLS & TIPS", color=(0.40, 0.95, 1.0))
+        draw_text(205, 478, "W / S : Forward / Reverse     |  A / D : Steer Left / Right")
+        draw_text(205, 450, "Space / C : Rise / Descend    |  Q / E : 360-deg Roll")
+        draw_text(205, 422, "B : Toggle Turbo Boost        |  L : Toggle Flashlight")
+        draw_text(205, 394, "F : Claw Collect / Deposit    |  P : Pause  |  R : Reset")
+        draw_text(205, 366, "Arrows / Right-Click : Orbit & Switch Camera Modes")
+        draw_text(205, 330, "TIP: Watch Oxygen, Battery & Hull! Dock at the cyan Base")
+        draw_text(205, 304, "     to recharge systems, and avoid sea mines & sharks.")
         draw_text(390, 278, "Press H to close help", color=(1.0, 0.90, 0.35))
 
     # Bottom control legend
